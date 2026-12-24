@@ -4,12 +4,15 @@ import crypto from "node:crypto";
 import connectDb from "./lib/db.js";
 import User from "./model/user.model.js";
 import Redis from "ioredis";
+import rateLimiter from "./middleware/ratelimit.js";
+import sendEmail from "./lib/sendEmail.js";
+import emailQueue from "./queue.js";
 
 dotenv.config();
 
 const port = process.env.PORT || 5000;
 const app = express();
-const redis = new Redis(process.env.REDIS_URL);
+export const redis = new Redis(process.env.REDIS_URL);
 
 app.use(express.json());
 
@@ -20,13 +23,16 @@ app.get("/", (req, res) => {
 app.post("/create", async (req, res) => {
   const { name, email, password } = req.body;
   const user = await User.create({ name, email, password });
+  
+  
+  await emailQueue.add("send-email",{email})
 
   // Delete cache AFTER creating the user
   await redis.del("user:all");
   return res.json(user);
 });
 
-app.get("/get", async (req, res) => {
+app.get("/get", rateLimiter,async (req, res) => {
   const user = await User.find({});
   return res.json(user);
 });
