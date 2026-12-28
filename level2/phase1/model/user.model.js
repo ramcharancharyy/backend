@@ -7,5 +7,5 @@ const userSchema=new Mongoose.Schema({
     password:String,
 },{timestamps:true})
 
-const User=mongoose.model("User",userSchema)
+const User=Mongoose.model("User",userSchema)
 export default User
